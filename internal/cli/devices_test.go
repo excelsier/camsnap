@@ -73,6 +73,19 @@ func TestLocalDevicesJSONIncludesBackendAndDefault(t *testing.T) {
 	}
 }
 
+func TestLocalDeviceVisibleRequiresExactSelector(t *testing.T) {
+	devices := []localDevice{{ID: "0x224000002e1a4c06", Index: "0", Name: "Insta360 Link 2 Pro"}}
+	if localDeviceVisible(devices, "0x204000002e1a4c06") {
+		t.Fatal("drifted USB unique ID should not count as visible")
+	}
+	if !localDeviceVisible(devices, "0x224000002e1a4c06") {
+		t.Fatal("exact USB unique ID should be visible")
+	}
+	if localDeviceVisible(devices, "0x224000002E1A4C06") {
+		t.Fatal("case-insensitive USB unique ID should not count as visible")
+	}
+}
+
 func deviceIndices(devices []localDevice) []string {
 	indices := make([]string, len(devices))
 	for i, device := range devices {

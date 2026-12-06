@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"net"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/steipete/camsnap/internal/capture"
+	"github.com/steipete/camsnap/internal/config"
 	mediaexec "github.com/steipete/camsnap/internal/exec"
 	"github.com/steipete/camsnap/internal/rtsp"
 )
@@ -92,6 +94,9 @@ func newDoctorCmd() *cobra.Command {
 					}
 					if !localDeviceVisible(localDevices, cam.Device) {
 						cmd.Printf("%s %s device %q not found in local enumeration\n", sty.Err("✖"), cam.Name, cam.Device)
+						if hint := missingLocalDeviceHint(cam, localDevices); hint != "" {
+							cmd.Println(hint)
+						}
 						continue
 					}
 					if probe {
@@ -148,6 +153,22 @@ func newDoctorCmd() *cobra.Command {
 	cmd.Flags().StringVar(&authMode, "rtsp-auth", "auto", "RTSP auth mode: auto|basic|digest")
 	cmd.Flags().StringVar(&transport, "rtsp-transport", "tcp", "RTSP transport: tcp|udp (probe)")
 	return cmd
+}
+
+func missingLocalDeviceHint(cam config.Camera, devices []localDevice) string {
+	matches := usbVIDPIDMatches(devices, cam.Device)
+	switch len(matches) {
+	case 0:
+		return ""
+	case 1:
+		rewrite := fmt.Sprintf("camsnap add --name %s --protocol local --device %s", strconv.Quote(cam.Name), matches[0].ID)
+		if cam.LocalBackend != "" {
+			rewrite += " --local-backend " + cam.LocalBackend
+		}
+		return fmt.Sprintf("  Likely match: %s\n  Update with: %s", formatNativeDevices(matches), rewrite)
+	default:
+		return fmt.Sprintf("  USB vendor/product matches are ambiguous: %s", formatNativeDevices(matches))
+	}
 }
 
 func dialOnce(addr string, timeout time.Duration) error {

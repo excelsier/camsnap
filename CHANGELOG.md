@@ -2,6 +2,8 @@
 
 ## 0.6.4 - Unreleased
 
+- Resolve saved macOS USB camera unique IDs when AVFoundation's location prefix changes but the vendor/product suffix still uniquely identifies one connected camera. `doctor` prints a `camsnap add ... --device` rewrite when a saved local device is missing and exactly one likely match exists.
+
 ## 0.6.3 - 2026-11-15
 
 **Highlights:** Honor discovery timeouts and fix doctor connection-host parsing.
