@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/steipete/camsnap/internal/uvc"
 )
 
 func resolveNativeDevice(devices []localDevice, selector string) (localDevice, error) {
@@ -19,6 +21,20 @@ func resolveNativeDevice(devices []localDevice, selector string) (localDevice, e
 			return device, nil
 		}
 	}
+
+	var idMatches []localDevice
+	for _, device := range devices {
+		if device.ID != "" && strings.EqualFold(device.ID, selector) {
+			idMatches = append(idMatches, device)
+		}
+	}
+	if len(idMatches) == 1 {
+		return idMatches[0], nil
+	}
+	if len(idMatches) > 1 {
+		return localDevice{}, fmt.Errorf("native camera %q is ambiguous; matches: %s", selector, formatNativeDevices(idMatches))
+	}
+
 	for _, device := range devices {
 		if device.Name == selector {
 			return device, nil
@@ -36,6 +52,14 @@ func resolveNativeDevice(devices []localDevice, selector string) (localDevice, e
 	}
 	if len(matches) > 1 {
 		return localDevice{}, fmt.Errorf("native camera %q is ambiguous; matches: %s", selector, formatNativeDevices(matches))
+	}
+
+	suffixMatches := usbVIDPIDMatches(devices, selector)
+	if len(suffixMatches) == 1 {
+		return suffixMatches[0], nil
+	}
+	if len(suffixMatches) > 1 {
+		return localDevice{}, fmt.Errorf("native camera %q is ambiguous; matches: %s", selector, formatNativeDevices(suffixMatches))
 	}
 
 	available := "none"
@@ -62,4 +86,19 @@ func formatNativeDevices(devices []localDevice) string {
 		formatted[i] = fmt.Sprintf("%s (%s)", device.Name, device.ID)
 	}
 	return strings.Join(formatted, ", ")
+}
+
+func usbVIDPIDMatches(devices []localDevice, selector string) []localDevice {
+	_, vendorID, productID, err := uvc.ParseUSBUniqueID(selector)
+	if err != nil {
+		return nil
+	}
+	var matches []localDevice
+	for _, device := range devices {
+		_, deviceVendorID, deviceProductID, parseErr := uvc.ParseUSBUniqueID(device.ID)
+		if parseErr == nil && deviceVendorID == vendorID && deviceProductID == productID {
+			matches = append(matches, device)
+		}
+	}
+	return matches
 }

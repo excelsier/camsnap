@@ -9,7 +9,7 @@ camsnap devices
 camsnap devices --json
 ```
 
-Official macOS builds use native AVFoundation and show `INDEX`, `ID`, `NAME`, and `DEFAULT`. A macOS device selector can be its unique ID, case-insensitive name, or listed integer index. Prefer the unique ID or name in saved configuration: native and ffmpeg device indices can differ, and indices can change when hardware is attached or removed.
+Official macOS builds use native AVFoundation and show `INDEX`, `ID`, `NAME`, and `DEFAULT`. A macOS device selector can be its unique ID, case-insensitive name, or listed integer index. Prefer the unique ID or name in saved configuration: native and ffmpeg device indices can differ, and indices can change when hardware is attached or removed. USB unique IDs are `0x<location><vid><pid>`; after a replug or reboot the leading location bytes can change. Native capture, PTZ, and related commands still resolve a saved ID when exactly one connected camera shares that vendor/product suffix. If two cameras share the suffix, the command fails and lists both. `camsnap doctor` reports a missing saved ID and, when a unique suffix match exists, prints a `camsnap add ... --device` command to rewrite it.
 
 Linux queries V4L2 capture capabilities directly, listing nodes that permit read/write access and support streaming in either single-planar or multi-planar mode, excluding ISP subdevices and metadata/output nodes. Select a camera by `/dev/videoN`, its numeric node index, or a case-insensitive unambiguous card name. Stable `/dev/v4l/by-id/...` paths work for capture and PTZ and are preferable in saved configuration. macOS builds without cgo use ffmpeg-backed enumeration.
 
